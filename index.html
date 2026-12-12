@@ -267,19 +267,43 @@
       font-weight: 500;
     }
 
-    .whats-new-link {
+    .secondary-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .whats-new-link,
+    .minigame-trigger-btn {
       background: none;
-      border: none;
+      border: 1px solid transparent;
       color: var(--muted);
       font-size: 0.85rem;
       cursor: pointer;
-      padding: 6px 10px;
-      border-radius: 6px;
-      transition: color 0.15s ease;
+      padding: 6px 12px;
+      border-radius: 8px;
+      transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
     .whats-new-link:hover {
       color: var(--text);
+    }
+
+    .minigame-trigger-btn {
+      border-color: rgba(245, 197, 66, 0.25);
+      color: var(--accent);
+      background: rgba(245, 197, 66, 0.06);
+      font-weight: 600;
+    }
+
+    .minigame-trigger-btn:hover,
+    .minigame-trigger-btn.active {
+      background: rgba(245, 197, 66, 0.14);
+      border-color: rgba(245, 197, 66, 0.5);
+      color: var(--accent);
     }
 
     .changelog-box {
@@ -309,6 +333,68 @@
       font-size: 0.9rem;
       display: grid;
       gap: 6px;
+    }
+
+    /* Mini Game Panel */
+    .minigame-panel {
+      display: none;
+      max-width: 680px;
+      margin: 20px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      text-align: left;
+    }
+
+    .minigame-panel.open {
+      display: block;
+    }
+
+    .minigame-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .minigame-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .minigame-close-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .minigame-close-btn:hover {
+      background: #22222b;
+    }
+
+    .minigame-frame {
+      width: 100%;
+      height: 300px;
+      border: 0;
+      display: block;
+      background: #ffffff;
+    }
+
+    .minigame-hint {
+      padding: 8px 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     /* Dedicated Sub-Page Container */
@@ -585,6 +671,10 @@
       .brand-logo {
         height: 26px;
       }
+
+      .minigame-frame {
+        height: 270px;
+      }
     }
   </style>
 </head>
@@ -645,9 +735,14 @@
           </div>
         </div>
 
-        <button id="toggleChangelogBtn" type="button" class="whats-new-link" data-i18n="whatsNewBtn">
-          Lihat yang baru &rsaquo;
-        </button>
+        <div class="secondary-actions">
+          <button id="toggleChangelogBtn" type="button" class="whats-new-link" data-i18n="whatsNewBtn">
+            Lihat yang baru &rsaquo;
+          </button>
+          <button id="toggleMiniGameBtn" type="button" class="minigame-trigger-btn" data-i18n="miniGameOpenBtn">
+            Mainkan Mini Game
+          </button>
+        </div>
 
         <div id="changelogBox" class="changelog-box">
           <h3 id="changelogTitle">Catatan Rilis v1.5 (Google Drive)</h3>
@@ -656,6 +751,24 @@
             <li>Pembaca komik terjemahan, katalog chapter, dan dukungan lencana komentar.</li>
             <li>Pembaruan v1.6 sedang disiapkan untuk menggantikan file APK di Drive.</li>
           </ul>
+        </div>
+
+        <div id="miniGamePanel" class="minigame-panel" aria-live="polite">
+          <div class="minigame-header">
+            <span id="miniGameHeaderTitle" class="minigame-title">Dino Chrome — Arif MC</span>
+            <button id="closeMiniGameBtn" type="button" class="minigame-close-btn" data-i18n="miniGameCloseBtn">
+              Tutup
+            </button>
+          </div>
+          <iframe
+            id="arifMiniGameFrame"
+            class="minigame-frame"
+            title="Dino Chrome Arif MC"
+            loading="lazy"
+          ></iframe>
+          <p id="miniGameHintText" class="minigame-hint">
+            Tap layar atau tekan Spasi / Panah Atas untuk mulai &amp; melompat.
+          </p>
         </div>
       </div>
     </section>
@@ -768,11 +881,12 @@
 
   <script>
     // =========================================================================
-    // PENGATURAN VERSI DAN LINK GOOGLE DRIVE (SESUAI FILE DI DRIVE SAAT INI):
+    // PENGATURAN VERSI, LINK GOOGLE DRIVE, DAN FOLDER MINI GAME:
     // =========================================================================
     const APP_VERSION = "1.5";
     const APK_FILENAME = "Arif Manga V1.5 release.apk";
     const GOOGLE_DRIVE_LINK = "https://drive.google.com/file/d/1YwZFD2NEkOU0Yx1uv2EiZY3S55yzUCEm/view?usp=drivesdk";
+    const MINI_GAME_URL = "./mini-game/index.html";
 
     const I18N = {
       id: {
@@ -790,6 +904,10 @@
         guideSub: "Panduan cepat",
         guideTitle: "Cara Instalasi",
         whatsNewBtn: "Lihat yang baru ›",
+        miniGameOpenBtn: "Mainkan Mini Game",
+        miniGameHideBtn: "Sembunyikan Mini Game",
+        miniGameCloseBtn: "Tutup",
+        miniGameHint: "Tap layar atau tekan Spasi / Panah Atas untuk mulai & melompat.",
         changelogTitle: `Catatan Rilis v${APP_VERSION} (Google Drive)`,
         changelogItems: [
           "File installer saat ini di Google Drive menggunakan rilis Arif Manga v1.5.",
@@ -837,6 +955,10 @@
         guideSub: "Quick guide",
         guideTitle: "Install Steps",
         whatsNewBtn: "What's new ›",
+        miniGameOpenBtn: "Play Mini Game",
+        miniGameHideBtn: "Hide Mini Game",
+        miniGameCloseBtn: "Close",
+        miniGameHint: "Tap screen or press Space / Up Arrow to start & jump.",
         changelogTitle: `Release Notes v${APP_VERSION} (Google Drive)`,
         changelogItems: [
           "Current installer file on Google Drive is Arif Manga v1.5.",
@@ -874,7 +996,35 @@
     let currentLang = "id";
     let currentBadgeCount = 1;
 
+    const miniGamePanel = document.getElementById("miniGamePanel");
+    const miniGameFrame = document.getElementById("arifMiniGameFrame");
+    const toggleMiniGameBtn = document.getElementById("toggleMiniGameBtn");
+    const closeMiniGameBtn = document.getElementById("closeMiniGameBtn");
+
+    function updateMiniGameButtonLabel() {
+      const dict = I18N[currentLang];
+      const isOpen = miniGamePanel.classList.contains("open");
+      toggleMiniGameBtn.classList.toggle("active", isOpen);
+      toggleMiniGameBtn.textContent = isOpen ? dict.miniGameHideBtn : dict.miniGameOpenBtn;
+    }
+
+    function setMiniGameOpen(isOpen) {
+      miniGamePanel.classList.toggle("open", isOpen);
+      if (isOpen) {
+        if (miniGameFrame.getAttribute("src") !== MINI_GAME_URL) {
+          miniGameFrame.setAttribute("src", MINI_GAME_URL);
+        }
+      } else {
+        miniGameFrame.setAttribute("src", "");
+      }
+      updateMiniGameButtonLabel();
+    }
+
     function switchView(viewName) {
+      if (viewName !== "home" && miniGamePanel.classList.contains("open")) {
+        setMiniGameOpen(false);
+      }
+
       document.querySelectorAll(".view-panel").forEach((panel) => panel.classList.remove("active"));
       const targetPanel = document.getElementById(`view-${viewName}`);
       if (targetPanel) {
@@ -934,6 +1084,7 @@
       document.getElementById("sim1Btn").textContent = dict.sim1;
       document.getElementById("sim2Btn").textContent = dict.sim2;
       document.getElementById("sim3Btn").textContent = dict.sim3;
+      document.getElementById("miniGameHintText").textContent = dict.miniGameHint;
 
       const ul = document.getElementById("changelogItems");
       ul.innerHTML = dict.changelogItems.map((item) => `<li>${item}</li>`).join("");
@@ -945,6 +1096,7 @@
       document.getElementById("secP2").textContent = dict.secP2;
       document.getElementById("toast").textContent = dict.missingLinkToast;
 
+      updateMiniGameButtonLabel();
       renderBadgeSim(currentBadgeCount);
     }
 
@@ -1011,6 +1163,14 @@
     const changelogBox = document.getElementById("changelogBox");
     toggleChangelogBtn.addEventListener("click", () => {
       changelogBox.classList.toggle("open");
+    });
+
+    toggleMiniGameBtn.addEventListener("click", () => {
+      setMiniGameOpen(!miniGamePanel.classList.contains("open"));
+    });
+
+    closeMiniGameBtn.addEventListener("click", () => {
+      setMiniGameOpen(false);
     });
 
     applyLanguage("id");
